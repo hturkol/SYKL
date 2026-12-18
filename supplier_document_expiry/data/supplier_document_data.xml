@@ -1,0 +1,108 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="mail_activity_type_document_expiry" model="mail.activity.type">
+        <field name="name">Tedarikçi Belge Uyarısı</field>
+        <field name="icon">description</field>
+        <field name="res_model">supplier.document</field>
+        <field name="decoration_type">warning</field>
+        <field name="summary">Tedarikçi belgesi geçerlilik uyarısı</field>
+    </record>
+
+    <data noupdate="1">
+    <!-- Örnek belge türleri; Belge Türleri menüsünden serbestçe
+         değiştirilebilir veya silinebilir. -->
+    <record id="document_type_license" model="supplier.document.type">
+        <field name="sequence">10</field>
+        <field name="name">Lisans</field>
+        <field name="warning_days_yellow">30</field>
+        <field name="warning_days_orange">7</field>
+    </record>
+    <record id="document_type_contract" model="supplier.document.type">
+        <field name="sequence">20</field>
+        <field name="name">Sözleşme</field>
+        <field name="warning_days_yellow">20</field>
+        <field name="warning_days_orange">5</field>
+    </record>
+    <record id="document_type_certificate" model="supplier.document.type">
+        <field name="sequence">30</field>
+        <field name="name">Sertifika</field>
+        <field name="warning_days_yellow">60</field>
+        <field name="warning_days_orange">15</field>
+    </record>
+    </data>
+
+    <!-- Ek satırındaki indir butonu; dosyayı doğrudan indirir. -->
+    <record id="action_supplier_document_attachment_download" model="ir.actions.server">
+        <field name="name">İndir</field>
+        <field name="model_id" ref="base.model_ir_attachment"/>
+        <field name="state">code</field>
+        <field name="code">action = {
+    'type': 'ir.actions.act_url',
+    'url': '/web/content/ir.attachment/%s/raw?download=1' % records[:1].id,
+    'target': 'self',
+}</field>
+    </record>
+
+    <!-- Liste hücrelerindeki many2many_binary ek kartlarını küçük
+         ikon + dosya adı chip'ine dönüştürür (ikon tıklanınca indirir). -->
+    <record id="web_layout_compact_attachment_icons" model="ir.ui.view">
+        <field name="name">web.layout.supplier.documents.compact.attachments</field>
+        <field name="inherit_id" ref="web.layout"/>
+        <field name="arch" type="xml">
+            <xpath expr="//script[@id='web.layout.odooscript']" position="after">
+                <style type="text/css">
+                    .o_list_view.o_supplier_documents td .o_attachment.o_attachment_many2many { display: inline-block; width: auto !important; min-width: 0 !important; margin: 0 6px 0 0; padding: 0 !important; }
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .o_attachment_wrap { display: flex; align-items: center; padding: 0 !important; }
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .o_image_box { float: none !important; }
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .o_image,
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .o_preview_image { width: 18px !important; height: 18px !important; background-size: contain !important; background-position: center !important; object-fit: contain !important; }
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .caption,
+                    .o_list_view.o_supplier_documents .o_attachment.o_attachment_many2many .o_attachment_uploaded { display: none !important; }
+                    .o_list_view.o_supplier_documents td .o_field_many2many_binary .oe_fileupload { display: flex; align-items: center; flex-wrap: wrap; }
+                    .o_list_view.o_supplier_documents td .o_field_many2many_binary .o_attachments { display: contents; }
+                    .o_list_view.o_supplier_documents td .o_field_many2many_binary .oe_add { display: inline-block; margin-top: 0 !important; }
+                    .o_list_view.o_supplier_documents td .o_field_many2many_binary .o_attach { font-size: 0 !important; padding: 0 2px !important; border: 0 !important; background: transparent !important; box-shadow: none !important; line-height: 1 !important; }
+                    .o_list_view.o_supplier_documents td .o_field_many2many_binary .o_attach .oi { font-size: 14px !important; }
+                </style>
+            </xpath>
+        </field>
+    </record>
+
+    <!-- Belgeler dialog'unda kullanılan kompakt ek listesi. -->
+    <record id="view_supplier_document_attachment_list" model="ir.ui.view">
+        <field name="name">ir.attachment.supplier.documents.list</field>
+        <field name="model">ir.attachment</field>
+        <field name="arch" type="xml">
+            <list string="Belgeler" create="0" edit="0">
+                <field name="name"/>
+                <field name="file_size"/>
+                <button type="action"
+                        name="%(supplier_document_expiry.action_supplier_document_attachment_download)d"
+                        icon="download" title="İndir"/>
+            </list>
+        </field>
+    </record>
+
+    <!-- Partner formundaki gömülü listede satırın ataç butonu; belgenin
+         eklerini indirme ikonlu küçük liste dialog'unda açar. -->
+    <record id="action_supplier_document_attachments" model="ir.actions.act_window">
+        <field name="name">Belgeler</field>
+        <field name="res_model">ir.attachment</field>
+        <field name="view_mode">list</field>
+        <field name="domain">[('res_model', '=', 'supplier.document'), ('res_id', '=', active_id)]</field>
+        <field name="context">{'default_res_model': 'supplier.document', 'default_res_id': active_id}</field>
+        <field name="target">new</field>
+        <field name="view_ids" eval="[(5, 0, 0), (0, 0, {'view_mode': 'list', 'view_id': ref('supplier_document_expiry.view_supplier_document_attachment_list')})]"/>
+    </record>
+
+    <!-- Günlük geçerlilik/durum kontrolü ve uyarı üretimi -->
+    <record id="ir_cron_supplier_document_expiry" model="ir.cron">
+        <field name="name">Tedarikçi Belgeleri: Geçerlilik Kontrolü</field>
+        <field name="model_id" ref="model_supplier_document"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_check_expiry()</field>
+        <field name="interval_number">1</field>
+        <field name="interval_type">days</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

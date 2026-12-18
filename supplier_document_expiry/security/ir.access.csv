@@ -1,0 +1,7 @@
+id,name,model_id,group_id/id,operation,domain
+access_supplier_document_type_read,supplier.document.type read,supplier.document.type,supplier_document_expiry.group_supplier_document_read,r,
+access_supplier_document_type_manager,supplier.document.type manager,supplier.document.type,supplier_document_expiry.group_supplier_document_manager,crud,
+access_supplier_document_read,supplier.document read,supplier.document,supplier_document_expiry.group_supplier_document_read,r,
+access_supplier_document_user,supplier.document user,supplier.document,supplier_document_expiry.group_supplier_document_user,crud,
+access_ir_attachment_supplier_doc_user,ir.attachment supplier doc user,ir.attachment,supplier_document_expiry.group_supplier_document_user,crud,
+supplier_document_comp_rule,Tedarikçi Belgesi multi-company,supplier.document,,crud,"[('company_id', 'in', company_ids)]"
